@@ -34,7 +34,7 @@ npm run preview    # serve the production build at http://localhost:4173
 - **Netlify:** the same build command and output folder, or drag the `dist/` folder onto app.netlify.com/drop.
 - **Any static host:** upload what's in `dist/`. Paths are relative (`base: './'`), so it also works from a sub-folder.
 
-## Stack (versions pinned in `package.json`)
+## Stack (exact versions pinned in `package.json` and `package-lock.json`)
 
 Vite 5 · React 18 · three.js 0.170 · @react-three/fiber 8 · @react-three/drei 9 · @react-three/postprocessing 2 · GSAP 3 · Lenis · Fontsource (fonts are bundled, so nothing loads from a CDN)
 
@@ -144,7 +144,24 @@ Then show it on screen 00 and seek it from `S.f`. Never play it, so scroll keeps
   - One `h1`, then an `h2` per screen. Real HTML text (the 3D labels repeat what the HTML says).
   - Amber `:focus-visible` rings, 44 px touch targets and `aria-current` on the rail.
   - A `<noscript>` fallback.
-- **No WebGL.** The page still works as text over the dusk background.
+- **When the 3D can't start**, the page keeps working as text over the dusk background and **says why at the top**:
+  - *"3D is off in this browser…"*: WebGL is unavailable (usually because hardware acceleration is off).
+  - *"The 3D view could not start: …"*: the 3D code hit an error. A safety wrapper catches it so the rest of the page still works.
+  - While the 3D code downloads, *"Loading the city…"* shows.
+- **The console** reports `[URBAN AI] 3D started: WebGL2` (or WebGL1) when the city starts. Glow effects only run on WebGL2.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Windows PowerShell: `npm` is blocked by "running scripts is disabled" | Run once: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` |
+| `npm install` warns "esbuild … install scripts not yet covered by allowScripts" | Usually harmless. If `npm run dev` then fails with an esbuild error: `npm install-scripts approve esbuild`, then `npm rebuild esbuild` |
+| Text shows but no city, with the amber "3D is off" message | Turn on hardware acceleration: Chrome/Edge → Settings → System → "Use graphics acceleration when available", then restart. `chrome://gpu` should say "WebGL: Hardware accelerated" |
+| Text shows but no city, with no message | Press F12 → Console. Look for red lines and lines starting with `[URBAN AI]` |
+| No city in the claude.ai preview panel | Test at `http://localhost:5173` in a normal browser tab. Preview panels can block 3D |
+| Feels slow on a laptop with built-in graphics | Normal on weaker chips. To force the light version, set `S.low = true` in `src/state.js` |
+| `git` says "Committer identity unknown" | Run once: `git config --global user.email "you@example.com"` and `git config --global user.name "Your Name"` |
+| A patch stops halfway (`git am`) | `git am --abort`, fix the cause, then run `git am <file>.patch` again |
 
 ## Checks before launch
 
