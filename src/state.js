@@ -15,6 +15,7 @@ export const S = {
   touch: mq('(pointer: coarse)'),
   reduced: mq('(prefers-reduced-motion: reduce)'),
   low: false,
+  webgl2: true,
   enter: null,        // set by App: scrolls to screen 02
 }
 
@@ -47,9 +48,12 @@ export function buildValue() {
   return smooth((S.f - 3.05) / 0.8)
 }
 
-export function webglOK() {
+// 'webgl2' | 'webgl' | null
+export function webglVersion() {
   try {
     const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
-  } catch { return false }
+    if (c.getContext('webgl2')) return 'webgl2'
+    if (c.getContext('webgl') || c.getContext('experimental-webgl')) return 'webgl'
+  } catch { /* ignore */ }
+  return null
 }

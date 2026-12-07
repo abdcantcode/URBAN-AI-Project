@@ -487,7 +487,7 @@ function Director({ chroma }) {
 export default function Scene() {
   const chroma = useRef()
   const [dpr, setDpr] = useState(S.low ? [1, 1.5] : [1, 2])
-  const fx = !S.low
+  const fx = !S.low && S.webgl2
   return (
     <div className="scene" aria-hidden="true">
       <Canvas
@@ -495,6 +495,10 @@ export default function Scene() {
         camera={{ fov: 40, near: 0.5, far: 3000, position: [112, 80, 172] }}
         gl={{ antialias: !fx, powerPreference: 'high-performance', alpha: false }}
         onPointerMissed={() => { S.hover = -1 }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); console.warn('[URBAN AI] WebGL context lost') })
+          console.info('[URBAN AI] 3D started:', gl.capabilities.isWebGL2 ? 'WebGL2' : 'WebGL1')
+        }}
       >
         <PerformanceMonitor onDecline={() => setDpr(1)} />
         <Environment resolution={256} frames={1}>

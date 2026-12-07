@@ -1,11 +1,19 @@
-import { lazy, Suspense, useEffect, useRef, useState, useCallback } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useCallback, Component } from 'react'
 import Lenis from 'lenis'
 import gsap from 'gsap'
-import { S, setF, onSection, webglOK, buildValue } from './state'
+import { S, setF, onSection, webglVersion, buildValue } from './state'
 import { SCREENS, OFFER, CASES, CHAT_URL, PROOF_IS_SAMPLE } from './content'
 import { soundOn, soundOff, soundSection } from './sound'
 
 const Scene = lazy(() => import('./Scene.jsx'))
+
+// If the 3D world fails, keep the page and say why instead of failing silently.
+class SceneGuard extends Component {
+  state = { error: null }
+  static getDerivedStateFromError(error) { return { error } }
+  componentDidCatch(error) { console.error('[URBAN AI] 3D scene failed:', error); this.props.onFail(String(error?.message || error)) }
+  render() { return this.state.error ? null : this.props.children }
+}
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 function scramble(el) {
@@ -36,6 +44,7 @@ export default function App() {
   const [sheet, setSheet] = useState(null)
   const [sound, setSound] = useState(false)
   const [scene, setScene] = useState(false)
+  const [notice, setNotice] = useState('')
   const lenis = useRef(null)
   const tops = useRef([])
   const sectionEls = useRef([])
@@ -91,7 +100,13 @@ export default function App() {
 
   // load the 3D world after first paint, so words and button show at once
   useEffect(() => {
-    if (!webglOK()) return
+    const gl = webglVersion()
+    S.webgl2 = gl === 'webgl2'
+    if (!gl) {
+      console.warn('[URBAN AI] WebGL is not available in this browser, so the 3D city is off.')
+      setNotice('3D is off in this browser. Turn on hardware acceleration (graphics acceleration) in the browser settings and reload.')
+      return
+    }
     const id = setTimeout(() => setScene(true), 60)
     gsap.to(S, { intro: 1, duration: 3.2, delay: 0.9, ease: 'power2.inOut' })
     return () => clearTimeout(id)
@@ -138,7 +153,12 @@ export default function App() {
   return (
     <>
       <div className="scrim" aria-hidden="true" />
-      {scene && <Suspense fallback={null}><Scene /></Suspense>}
+      {scene && (
+        <SceneGuard onFail={(m) => setNotice(`The 3D view could not start: ${m}`)}>
+          <Suspense fallback={<p className="loading" role="status">Loading the city…</p>}><Scene /></Suspense>
+        </SceneGuard>
+      )}
+      {notice && <p className="notice" role="status">{notice}</p>}
 
       <header className="top">
         <a className="brand" href="#film" onClick={(e) => { e.preventDefault(); goTo(0) }}>
